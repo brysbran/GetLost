@@ -1,0 +1,46 @@
+services:
+  postgis:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: trailfinder
+      POSTGRES_PASSWORD: trailfinder
+      POSTGRES_DB: trailfinder
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trailfinder"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+asyncpg://trailfinder:trailfinder@postgis:5432/trailfinder
+      JWT_SECRET: dev-only-secret-change-me
+      CORS_ORIGINS: '["http://localhost:3100"]'
+    ports:
+      - "8100:8000"
+    volumes:
+      - ./backend/app:/app/app
+    depends_on:
+      postgis:
+        condition: service_healthy
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+
+  frontend:
+    build: ./frontend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8100/api/v1
+      API_INTERNAL_URL: http://backend:8000/api/v1
+    ports:
+      - "3100:3000"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
