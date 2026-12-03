@@ -2,9 +2,9 @@
 
 Discover and save hiking trails, climbing routes/gyms, and mountain biking trails.
 
-- Web: Next.js (frontend/)
+- Web: React + TypeScript with Vite (frontend/)
 - API: FastAPI + Postgres/PostGIS (backend/)
-- Full implementation plan: [PLAN.md](PLAN.md)
+- Original MVP plan: [PLAN.md](PLAN.md)
 
 ## Local development
 
@@ -19,13 +19,14 @@ cd backend
 python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 cp .env.example .env            # fill DATABASE_URL
 .venv/bin/alembic upgrade head
-.venv/bin/uvicorn app.main:app --reload
+.venv/bin/uvicorn app.main:app --reload --port 8100
 
 cd ../frontend
-npm install
-cp .env.example .env.local
+npm ci
 npm run dev
 ```
+
+Open http://localhost:3100. See the [frontend README](frontend/README.md) for API configuration and static deployment.
 
 Seed a region (Colorado by default):
 

@@ -1,14 +1,12 @@
-"use client";
-
 import { useEffect } from "react";
 
 export default function ServiceWorkerRegister() {
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production") return;
-    if (!("serviceWorker" in navigator)) return;
-    navigator.serviceWorker.register("/sw.js").catch(() => {
-      // offline shell unavailable — app still works
-    });
+    if (import.meta.env.PROD && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {
+        // The app is still usable if offline support is unavailable.
+      });
+    }
   }, []);
 
   return null;

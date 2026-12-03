@@ -10,5 +10,6 @@ class FavoriteOut(BaseModel):
     id: int
     place_id: int
     slug: str
+    place_name: str
     list_name: str
     created_at: str

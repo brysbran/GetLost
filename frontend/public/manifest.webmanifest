@@ -1,11 +1,11 @@
 {
   "name": "GetLost",
   "short_name": "GetLost",
-  "description": "Discover hiking trails, climbing routes, and mountain biking trails.",
+  "description": "Discover hiking trails, climbing routes, and mountain bike routes.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#09090b",
-  "theme_color": "#09090b",
+  "background_color": "#f7f6ef",
+  "theme_color": "#f7f6ef",
   "icons": [
     {
       "src": "/icon.svg",

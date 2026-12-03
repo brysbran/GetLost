@@ -1,5 +1,6 @@
 import json
 
+from geoalchemy2 import Geography
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -48,18 +49,19 @@ class PlaceSearchParams:
             envelope = func.ST_MakeEnvelope(min_lon, min_lat, max_lon, max_lat, 4326)
             stmt = stmt.where(func.ST_Intersects(Place.centroid, envelope))
         if self.near_lat is not None and self.near_lng is not None:
+            centroid = Place.centroid.cast(Geography("POINT", srid=4326))
             geog_point = func.ST_GeographyFromText(
                 f"SRID=4326;POINT({self.near_lng} {self.near_lat})"
             )
             if self.max_distance_m:
                 stmt = stmt.where(
                     func.ST_DWithin(
-                        Place.centroid.cast_("geography"), geog_point, self.max_distance_m
+                        centroid, geog_point, self.max_distance_m
                     )
                 )
             if self.min_distance_m:
                 stmt = stmt.where(
-                    func.ST_Distance(Place.centroid.cast_("geography"), geog_point)
+                    func.ST_Distance(centroid, geog_point)
                     >= self.min_distance_m
                 )
         return stmt
@@ -69,7 +71,8 @@ class PlaceSearchParams:
             geog_point = func.ST_GeographyFromText(
                 f"SRID=4326;POINT({self.near_lng} {self.near_lat})"
             )
-            stmt = stmt.order_by(func.ST_Distance(Place.centroid.cast_("geography"), geog_point))
+            centroid = Place.centroid.cast(Geography("POINT", srid=4326))
+            stmt = stmt.order_by(func.ST_Distance(centroid, geog_point))
         elif self.sort == "difficulty":
             stmt = stmt.order_by(Place.difficulty)
         elif self.sort == "name":

@@ -16,7 +16,7 @@ async def list_favorites(
     db: AsyncSession = Depends(get_db),
 ) -> list[FavoriteOut]:
     result = await db.execute(
-        select(Favorite, Place.slug)
+        select(Favorite, Place.slug, Place.name)
         .join(Place, Place.id == Favorite.place_id)
         .where(Favorite.user_id == user.id)
         .order_by(Favorite.created_at.desc())
@@ -26,10 +26,11 @@ async def list_favorites(
             id=f.id,
             place_id=f.place_id,
             slug=slug,
+            place_name=place_name,
             list_name=f.list_name,
             created_at=f.created_at.isoformat(),
         )
-        for f, slug in result.all()
+        for f, slug, place_name in result.all()
     ]
 
 
@@ -58,6 +59,8 @@ async def add_favorite(
     return FavoriteOut(
         id=fav.id,
         place_id=fav.place_id,
+        slug=place.slug,
+        place_name=place.name,
         list_name=fav.list_name,
         created_at=fav.created_at.isoformat(),
     )

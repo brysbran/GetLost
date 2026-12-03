@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:3100"]
 
     oauth_redirect_base: str = "http://localhost:8100"
+    frontend_url: str = "http://localhost:3100"
 
     google_client_id: str | None = None
     google_client_secret: str | None = None

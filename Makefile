@@ -12,7 +12,7 @@ logs:
 	docker compose logs -f
 
 backend:
-	cd backend && .venv/bin/uvicorn app.main:app --reload
+	cd backend && .venv/bin/uvicorn app.main:app --reload --port 8100
 
 frontend:
 	cd frontend && npm run dev
@@ -22,7 +22,7 @@ seed:
 
 test:
 	cd backend && .venv/bin/pytest
-	cd frontend && npm run lint && npx tsc --noEmit
+	cd frontend && npm run lint && npm run typecheck
 
 lint:
 	cd backend && .venv/bin/ruff check .

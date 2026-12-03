@@ -1,45 +1,46 @@
-"use client";
-
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { addFavorite, listFavorites, me, removeFavorite } from "@/lib/api";
+import { Link, useLocation } from "@/lib/navigation";
+import Icon from "./Icon";
 
 export default function FavoriteButton({ placeId }: { placeId: number }) {
   const queryClient = useQueryClient();
-  const { data: user } = useQuery({ queryKey: ["me"], queryFn: me });
-  const { data: favorites } = useQuery({
-    queryKey: ["favorites"],
-    queryFn: listFavorites,
-    enabled: !!user,
-  });
-  const existing = favorites?.find(
-    (f) => f.place_id === placeId && f.list_name === "favorites",
-  );
-
-  const add = useMutation({
-    mutationFn: () => addFavorite(placeId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["favorites"] }),
-  });
-  const remove = useMutation({
-    mutationFn: () => removeFavorite(existing!.id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["favorites"] }),
+  const { pathname } = useLocation();
+  const session = useQuery({ queryKey: ["me"], queryFn: me });
+  const user = session.data;
+  const favoritesKey = ["favorites", user?.id];
+  const favorites = useQuery({ queryKey: favoritesKey, queryFn: listFavorites, enabled: !!user });
+  const existing = favorites.data?.find((entry) => entry.place_id === placeId && entry.list_name === "favorites");
+  const mutation = useMutation({
+    mutationFn: async (id: number | undefined) => {
+      if (id === undefined) await addFavorite(placeId);
+      else await removeFavorite(id);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: favoritesKey }),
   });
 
+  if (session.isError || (user && favorites.isError)) return <p className="form-error">Saving is unavailable.</p>;
+  if (session.isPending || (user && favorites.isPending)) return null;
   if (!user) {
-    return null;
+    return (
+      <Link href={`/login?${new URLSearchParams({ next: pathname })}`} className="button button-outline">
+        <Icon name="bookmark" /> Log in to save
+      </Link>
+    );
   }
 
   return (
-    <button
-      type="button"
-      disabled={add.isPending || remove.isPending}
-      onClick={() => (existing ? remove.mutate() : add.mutate())}
-      className={`rounded-full px-4 py-2 text-sm font-medium transition ${
-        existing
-          ? "bg-emerald-600 text-white hover:bg-emerald-500"
-          : "border border-zinc-300 hover:border-emerald-600 hover:text-emerald-700 dark:border-zinc-700 dark:hover:border-emerald-500 dark:hover:text-emerald-400"
-      }`}
-    >
-      {existing ? "Saved" : "Save"}
-    </button>
+    <div className="favorite-action">
+      <button
+        type="button"
+        className="button button-outline"
+        aria-pressed={!!existing}
+        disabled={mutation.isPending}
+        onClick={() => mutation.mutate(existing?.id)}
+      >
+        <Icon name="bookmark" /> {existing ? "Saved" : "Save place"}
+      </button>
+      {mutation.isError && <p className="form-error" role="alert">Couldn't update saved places.</p>}
+    </div>
   );
 }

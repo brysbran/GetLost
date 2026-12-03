@@ -6,12 +6,7 @@ import type {
   User,
 } from "./types";
 
-const DEFAULT_API_URL = "http://localhost:8100/api/v1";
-
-export const API_URL =
-  typeof window === "undefined"
-    ? process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL
-    : process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL;
+export const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:8100/api/v1").replace(/\/+$/, "");
 
 export class ApiError extends Error {
   status: number;
@@ -25,21 +20,20 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  if (init?.body) headers.set("Content-Type", "application/json");
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...init?.headers,
-    },
+    headers,
     credentials: "include",
   });
   if (!res.ok) {
     let code = "error";
-    let detail = res.statusText;
+    let detail = res.statusText || "Request failed";
     try {
       const body = await res.json();
       code = body.code ?? code;
-      detail = body.detail ?? detail;
+      if (typeof body.detail === "string") detail = body.detail;
     } catch {
       // non-JSON error body
     }
@@ -49,7 +43,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export function listPlaces(query: PlaceQuery = {}): Promise<PlaceListResponse> {
+export function listPlaces(query: PlaceQuery = {}, signal?: AbortSignal): Promise<PlaceListResponse> {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
     if (value !== undefined && value !== null && value !== "") {
@@ -57,18 +51,19 @@ export function listPlaces(query: PlaceQuery = {}): Promise<PlaceListResponse> {
     }
   }
   const qs = params.toString();
-  return request(`/places${qs ? `?${qs}` : ""}`);
+  return request(`/places${qs ? `?${qs}` : ""}`, { signal });
 }
 
-export function getPlace(slug: string, revalidate = 300): Promise<PlaceDetail> {
-  return request(`/places/${slug}`, { next: { revalidate } });
+export function getPlace(encodedSlug: string, signal?: AbortSignal): Promise<PlaceDetail> {
+  return request(`/places/${encodedSlug}`, { signal });
 }
 
 export async function me(): Promise<User | null> {
   try {
     return await request("/auth/me");
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return null;
+    throw error;
   }
 }
 

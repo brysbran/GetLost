@@ -15,6 +15,7 @@ htmlcov/
 # Node
 node_modules/
 .next/
+dist/
 out/
 npm-debug.log*
 

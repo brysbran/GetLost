@@ -108,7 +108,7 @@ async def oauth_callback(
     if not user.is_active:
         raise HTTPException(status_code=403, detail="account disabled")
 
-    response = RedirectResponse(url=f"{settings.oauth_redirect_base}/account", status_code=303)
+    response = RedirectResponse(url=f"{settings.frontend_url.rstrip('/')}/account", status_code=303)
     response.set_cookie(
         key=settings.cookie_name,
         value=create_access_token(user.id),

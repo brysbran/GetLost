@@ -80,6 +80,7 @@ export interface Favorite {
   id: number;
   place_id: number;
   slug: string;
+  place_name?: string;
   list_name: string;
   created_at: string;
 }
